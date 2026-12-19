@@ -172,7 +172,7 @@ export function analyzePrompt(prompt) {
     counts,
     features,
     detected: {
-      numbers: [...counts.entries()].map(([key, value]) => `${value} ${key}`),
+      numbers: Object.entries(counts).map(([key, value]) => `${value} ${key}`),
       features: Object.entries(features).filter(([, v]) => v).map(([k]) => k),
     },
   };
