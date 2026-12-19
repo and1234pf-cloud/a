@@ -150,13 +150,16 @@ for (const prompt of EXAMPLES) {
     const cfg = project.config;
     assert.ok(cfg.Game && cfg.Game.Name && cfg.Game.Tagline, 'concept renseigné');
     assert.ok(Array.isArray(cfg.Worlds) && cfg.Worlds.length >= 1, 'mondes présents');
-    assert.ok(Array.isArray(cfg.Pets) && cfg.Pets.length >= 1, 'pets présents');
+    assert.ok(Array.isArray(cfg.Pets), 'clé Pets toujours présente');
+    if (project.genre !== 'clicker') assert.ok(cfg.Pets.length >= 1, 'pets présents');
     assert.equal(project.history.length, 1);
     assert.equal(project.history[0].kind, 'generation');
 
     // Export direct depuis les données : le fichier .rbxlx contient le code des scripts.
     const sample = luau.find((f) => f.path.endsWith('Main.server.lua'));
-    assert.ok(project.place.includes(sample.path.split('/').pop()), 'nom du script dans la place');
+    const scriptName = sample.path.split('/').pop().replace(/\.lua$/, '');
+    assert.ok(project.place.includes(`>${scriptName}<`), 'instance script nommée dans la place');
+    assert.ok((project.place.match(/<ProtectedString name="Source">/g) || []).length >= 15, 'sources Luau embarquées dans la place');
   });
 }
 
