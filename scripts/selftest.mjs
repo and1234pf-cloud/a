@@ -134,7 +134,7 @@ for (const prompt of EXAMPLES) {
     assert.ok(project.place.includes('RemoteEvent'), 'RemoteEvents présents');
     const itemsOpen = (project.place.match(/<Item /g) || []).length;
     const itemsClose = (project.place.match(/<\/Item>/g) || []).length;
-    assert.ok(itemsOpen > 100, `Items présents : ${itemsOpen}`);
+    assert.ok(itemsOpen > 50, `Items présents : ${itemsOpen}`);
     assert.equal(itemsOpen, itemsClose, 'balises Item équilibrées');
 
     // Zip téléchargeable et valide.

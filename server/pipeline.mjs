@@ -348,7 +348,7 @@ function buildReadme(project) {
 ${project.description}
 
 - Genre : ${project.genreLabel}
-- Généré le : ${new Date(project.createdAt).toISOString()}
+- Généré le : ${new Date(project.createdAt || Date.now()).toISOString()}
 - Fichiers : ${project.files.length} (${project.stats.lines} lignes Luau)
 - Pièces 3D : ${project.stats.parts}
 - Erreurs de vérification restantes : ${project.errors}
