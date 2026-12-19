@@ -67,13 +67,32 @@ export function assembleProject(spec, config, map) {
   for (const f of clientModules()) push(f);
 
   // Dossier de configuration / données du projet
-  push({ path: 'src/ReplicatedStorage/Shared/config.json', source: JSON.stringify({ Game: config.Game, Worlds: config.Worlds, Upgrades: config.Upgrades, Shop: config.Shop, Pets: config.Pets, Bases: config.Bases, Rebirth: config.Rebirth, Walls: config.Walls, Waves: config.Waves, ObbyStages: config.ObbyStages, Remotes: REMOTES }, null, 2) });
-  push({ path: 'src/ServerStorage/Models/models.json', source: JSON.stringify({ models: deriveModels(map.parts), parts: map.parts, zones: map.zones, style: map.style }, null, 2) });
+  push({ path: 'src/ReplicatedStorage/Shared/config.json', source: JSON.stringify(projectConfigJson(config), null, 2) });
 
   // Rojo
   push({ path: 'default.project.json', source: rojoProject() });
 
   return files;
+}
+
+export function projectConfigJson(config) {
+  return { Game: config.Game, Worlds: config.Worlds, Upgrades: config.Upgrades, Shop: config.Shop, Pets: config.Pets, Bases: config.Bases, Rebirth: config.Rebirth, Walls: config.Walls, Waves: config.Waves, ObbyStages: config.ObbyStages, Remotes: REMOTES };
+}
+
+/** Fichier de données des modèles 3D + géométrie de la map. */
+export function modelsFile(map) {
+  return { path: 'src/ServerStorage/Models/models.json', source: JSON.stringify({ models: deriveModels(map.parts), parts: map.parts, zones: map.zones, style: map.style }, null, 2) };
+}
+
+/** Contexte de vérification Luau (remotes + modules partagés disponibles). */
+export function luauContext(files) {
+  const modules = new Set(
+    files
+      .map((f) => f.path)
+      .filter((p) => p.startsWith('src/ReplicatedStorage/Shared/') && p.endsWith('.lua'))
+      .map((p) => p.split('/').pop().replace(/\.lua$/, '')),
+  );
+  return { remotes: REMOTES, modules };
 }
 
 function rojoProject() {
@@ -104,13 +123,7 @@ function rojoProject() {
 
 /** Vérification + auto-correction en boucle courte (2 passes max). */
 export function verifyAndFix(files) {
-  const modules = new Set(
-    files
-      .map((f) => f.path)
-      .filter((p) => p.startsWith('src/ReplicatedStorage/Shared/') && p.endsWith('.lua'))
-      .map((p) => p.split('/').pop().replace(/\.lua$/, '')),
-  );
-  const context = { remotes: REMOTES, modules };
+  const context = luauContext(files);
   let current = files.map((f) => ({ ...f }));
   let first = verifyFiles(current, context);
   const applied = [];
@@ -295,7 +308,8 @@ export function generateProject(prompt) {
   const spec = specFromPrompt(prompt);
   const { config, map } = configFromSpec(spec);
   const rawFiles = assembleProject(spec, config, map);
-  const verified = verifyAndFix(rawFiles);
+  const rawWithModels = [...rawFiles, modelsFile(map)];
+  const verified = verifyAndFix(rawWithModels);
   const stats = statsForSources(verified.files);
   const docs = buildDocs(spec, config, map, {
     files: verified.files,
