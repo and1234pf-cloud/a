@@ -168,7 +168,6 @@ local function spawnWave(waveInfo)
     })
     tween:Play()
     activeWave = { part = part, tween = tween, info = waveInfo, connection = connection }
-    Net.notifyAll = nil
 end
 
 local function resolveWave(waveInfo, part, connection)
@@ -476,47 +475,25 @@ function GenreService.init()
         end
     end)
 
-    if GameConfig.Rebirth.Enabled then
-        Net.on("BuyBase", function(player, baseId)
-            if not RateLimit.allow(player, "base", 4) then
-                return
-            end
-            if GenreService.onBuyBase then
-                GenreService.onBuyBase(player, baseId)
-            end
-        end)
+    Net.on("BuyBase", function(player, baseId)
+        if not RateLimit.allow(player, "base", 4) then
+            return
+        end
+        if GenreService.onBuyBase then
+            GenreService.onBuyBase(player, baseId)
+        end
+    end)
 
-        Net.on("CollectBase", function(player, baseId)
-            if not RateLimit.allow(player, "collect", 2) then
-                return
-            end
-            if GenreService.onCollectBase then
-                GenreService.onCollectBase(player, baseId)
-            else
-                Net.notify(player, "Aucune base à collecter pour ce jeu.")
-            end
-        end)
-    else
-        Net.on("BuyBase", function(player, baseId)
-            if not RateLimit.allow(player, "base", 4) then
-                return
-            end
-            if GenreService.onBuyBase then
-                GenreService.onBuyBase(player, baseId)
-            end
-        end)
-
-        Net.on("CollectBase", function(player, baseId)
-            if not RateLimit.allow(player, "collect", 2) then
-                return
-            end
-            if GenreService.onCollectBase then
-                GenreService.onCollectBase(player, baseId)
-            else
-                Net.notify(player, "Aucune base à collecter pour ce jeu.")
-            end
-        end)
-    end
+    Net.on("CollectBase", function(player, baseId)
+        if not RateLimit.allow(player, "collect", 2) then
+            return
+        end
+        if GenreService.onCollectBase then
+            GenreService.onCollectBase(player, baseId)
+        else
+            Net.notify(player, "Aucune base à collecter pour ce jeu.")
+        end
+    end)
 
     Net.on("BuyPet", function(player, petId)
         if not RateLimit.allow(player, "pet", 4) then
