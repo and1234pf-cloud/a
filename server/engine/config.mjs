@@ -368,8 +368,58 @@ export function buildConfig(spec) {
   ];
   if (!feats.shop) shop.splice(1, 1);
 
+  const conceptLoops = {
+    clicker: [
+      `Clique sur la cible pour gagner des ${currency.name}.`,
+      'Utilise tes gains pour améliorer la puissance de clic et les dégâts sur les murs.',
+      'Brise les murs pour recevoir des récompenses de plus en plus grosses.',
+      'Débloque les mondes suivants, achète des pets et fais des rebirths.',
+    ],
+    simulator: [
+      `Collecte des ${currency.name} en cliquant et via tes pets.`,
+      'Achète des œufs, équipe les meilleurs pets et améliore leur puissance.',
+      'Débloque de nouveaux mondes pour multiplier tes revenus.',
+      'Rebirth pour recommencer avec un bonus permanent.',
+    ],
+    tycoon: [
+      `Gagne des ${currency.name} et achète des bases de plus en plus rentables.`,
+      'Collecte les revenus de chaque base et améliore-la.',
+      'Débloque d\'autres bases et mondes pour étendre ton empire.',
+      'Rebirth pour conserver tes pets et gagner un multiplicateur permanent.',
+    ],
+    survival: [
+      'Survis à des vagues de tsunamis successives qui montent chaque round.',
+      'Réfugie-toi dans les abris et laisse les Brainrots t\'aider.',
+      `Élimine les ennemis et encaisse des ${currency.name} pour progresser.`,
+      'Améliore ton survivant et débloque de nouvelles vagues et zones.',
+    ],
+    obby: [
+      'Traverse une série d\'étages de plus en plus difficiles.',
+      'Évite les zones de danger et atteins chaque point de contrôle.',
+      `Ramasse les ${currency.name} cachées sur les plateformes.`,
+      'Termine le parcours pour recevoir les grosses récompenses.',
+    ],
+    generic: [
+      `Gagne des ${currency.name} en jouant et en explorant le monde.`,
+      'Achète des améliorations pour progresser plus vite.',
+      'Débloque de nouveaux mondes et récompenses.',
+    ],
+  };
+  const loops = conceptLoops[genre] || conceptLoops.generic;
+  const objectives = [
+    `Atteindre 1 000 ${currency.name}`, 
+    `Débloquer le monde 2 (${worlds[1] ? worlds[1].Name : 'Monde 2'})`,
+    'Posséder au moins un pet et l\'équiper',
+    'Effectuer un premier rebirth',
+    worlds.length > 3 ? `Débloquer les ${worlds.length} mondes` : 'Maxer toutes les améliorations',
+  ];
+
   const game = {
     Name: spec.title,
+    Tagline: `${spec.genreLabel} 3D multijoueur — ${loops[0]}`,
+    Description: `Jeu Roblox de type ${spec.genreLabel} généré depuis le prompt : "${spec.prompt.slice(0, 180)}". Boucle principale : ${loops.join(' ')}`,
+    CoreLoop: loops,
+    Objectives: objectives,
     Genre: genre,
     GenreLabel: spec.genreLabel,
     CurrencyName: currency.name,
