@@ -4,7 +4,7 @@
 // 3) Si une IA distante est configurée, elle peut en plus proposer un correctif Luau qui n'est appliqué que s'il passe la vérification.
 import { analyzePrompt, buildMap, buildConfig, mulberry32 } from './engine/config.mjs';
 import { buildGameConfigModule, sharedModules } from './engine/luau-common.mjs';
-import { buildDocs, modelsFile, projectConfigJson, verifyAndFix, REMOTES, configFromSpec, specFromPrompt } from './engine/index.mjs';
+import { buildDocs, modelsFile, projectConfigJson, verifyAndFix, REMOTES, configFromSpec, specFromPrompt, assembleProject } from './engine/index.mjs';
 import { buildPlaceXml } from './rbxlx.mjs';
 import { syntaxCheck, statsForSources } from './luau.mjs';
 import { chat, aiSettings } from './ai.mjs';
@@ -380,6 +380,76 @@ function upsert(files, path, source) {
   const existing = files.find((f) => f.path === path);
   if (existing) existing.source = source;
   else files.push({ path, source });
+}
+
+/** Régénère uniquement une partie du projet (config, map, scripts, vérification ou tout). */
+export async function regenerateProject(project, scope = 'verify') {
+  const config = project.config;
+  const map = project.spec ? buildMap(project.spec, config) : project.map;
+  const changes = [];
+  const notes = [];
+
+  if (scope === 'map' || scope === 'scripts' || scope === 'all') {
+    const normalized = { style: map.style, spawn: map.spawn, zones: map.zones, parts: map.parts };
+    project.map = normalized;
+    const mf = modelsFile(normalized);
+    upsert(project.files, mf.path, mf.source);
+    project.models = JSON.parse(mf.source).models;
+    changes.push(mf.path);
+    notes.push(`Map 3D régénérée (${normalized.parts.length} pièces, ${project.models.length} familles de modèles)`);
+  }
+
+  if (scope === 'config' || scope === 'all') {
+    const gm = buildGameConfigModule(config, project.map, REMOTES);
+    upsert(project.files, gm.path, gm.source);
+    upsert(project.files, 'src/ReplicatedStorage/Shared/config.json', JSON.stringify(projectConfigJson(config), null, 2));
+    changes.push(gm.path, 'src/ReplicatedStorage/Shared/config.json');
+    notes.push('Configuration du jeu régénérée (GameConfig.lua + config.json)');
+  }
+
+  if (scope === 'scripts' || scope === 'all') {
+    const fresh = assembleProject(project.spec, config, project.map);
+    for (const file of fresh) upsert(project.files, file.path, file.source);
+    changes.push(...fresh.map((f) => f.path));
+    notes.push(`${fresh.length} fichiers de scripts et configuration régénérés`);
+  }
+
+  const verified = verifyAndFix(project.files);
+  project.files = verified.files;
+  project.issues = verified.issues;
+  project.applied = [...(project.applied || []), ...verified.applied];
+  notes.push(`Vérification : ${verified.applied.length} correction(s), ${verified.remainingErrors} erreur(s) restante(s)`);
+  changes.push(...verified.applied.map((a) => a.file));
+
+  const docs = buildDocs(project.spec, config, project.map, {
+    files: project.files,
+    systems: project.systems,
+    models: project.models,
+    issues: project.issues,
+    applied: project.applied,
+  });
+  for (const doc of docs) upsert(project.files, doc.path, doc.source);
+  project.place = buildPlaceXml({ name: config.Game.Name, files: project.files, map: project.map, remotes: REMOTES.map((name) => ({ name })) });
+
+  const luauStats = statsForSources(project.files.filter((f) => f.path.endsWith('.lua')));
+  const errors = project.issues.filter((i) => i.severity === 'error').length;
+  project.stats = { ...luauStats, files: project.files.length, parts: project.map.parts.length, models: project.models.length };
+  project.errors = errors;
+  project.warnings = project.issues.filter((i) => i.severity === 'warning').length;
+  project.status = errors ? 'generated_with_errors' : 'ready';
+  project.updatedAt = Date.now();
+  project.history = project.history || [];
+  project.history.unshift({
+    id: newId(),
+    at: Date.now(),
+    kind: 'regeneration',
+    title: `Régénération (${scope})`,
+    summary: notes.join(' · '),
+    changes: [...new Set(changes)],
+    source: 'moteur local déterministe',
+  });
+  await saveProject(project);
+  return project;
 }
 
 export { sharedModules, analyzePrompt, buildConfig, configFromSpec, specFromPrompt };

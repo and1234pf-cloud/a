@@ -19,7 +19,7 @@ export const STEP_DEFS = [
   { id: 'models', title: 'Génération des objets et modèles', detail: 'Familles de modèles 3D et données de map' },
   { id: 'verify', title: 'Vérification des erreurs', detail: 'Contrôle syntaxique et sémantique Luau / Roblox' },
   { id: 'autofix', title: 'Correction automatique des scripts', detail: 'Réparation des erreurs réparables et re-vérification' },
-  { id: 'finalize', title: 'Préparation du projet final', detail: 'Documentation, structure et fichiers d\\'installation' },
+  { id: 'finalize', title: 'Préparation du projet final', detail: "Documentation, structure et fichiers d'installation" },
   { id: 'export', title: 'Exportation', detail: 'Place Roblox .rbxlx et archive ZIP téléchargeable' },
 ];
 
