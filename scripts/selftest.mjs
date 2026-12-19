@@ -102,7 +102,7 @@ for (const prompt of EXAMPLES) {
       'src/ServerScriptService/WorldService.lua',
       'src/ServerScriptService/MapBuilder.lua',
       'src/ServerScriptService/GenreService.lua',
-      'src/StarterPlayer/StarterPlayerScripts/Hud.lua',
+      'src/StarterPlayer/StarterPlayerScripts/UI/Hud.lua',
       'src/StarterPlayer/StarterPlayerScripts/ClientMain.client.lua',
       'src/StarterPlayer/StarterPlayerScripts/Effects.lua',
       'src/StarterPlayer/StarterPlayerScripts/UI/UIKit.lua',
