@@ -1,0 +1,16 @@
+{
+  "name": "roblox-ai-game-builder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ROBLOX AI GAME BUILDER — plateforme IA qui génère des projets de jeux Roblox complets (scripts Luau, systèmes, map, place .rbxlx, export ZIP) à partir d'un prompt.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server/index.mjs",
+    "dev": "node server/index.mjs",
+    "test": "node scripts/selftest.mjs"
+  }
+}
