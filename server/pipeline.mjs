@@ -3,6 +3,7 @@
 import { specFromPrompt, configFromSpec, assembleProject, modelsFile, buildDocs, verifyAndFix, deriveModels } from './engine/index.mjs';
 import { buildMap } from './engine/config.mjs';
 import { buildPlaceXml } from './rbxlx.mjs';
+import { REMOTES } from './engine/index.mjs';
 import { statsForSources } from './luau.mjs';
 import { enrichSpecWithAI } from './ai-enrich.mjs';
 import { aiSettings } from './ai.mjs';
@@ -191,10 +192,9 @@ export async function runJob(job) {
     await step('export', async () => {
       state.place = buildPlaceXml({
         name: state.config.Game.Name,
-        config: state.config,
-        map: state.map,
         files: state.files,
-        remotes: state.scripts.length ? undefined : undefined,
+        map: state.map,
+        remotes: REMOTES.map((name) => ({ name })),
       });
       const errors = state.issues.filter((i) => i.severity === 'error');
       const warnings = state.issues.filter((i) => i.severity === 'warning');
@@ -211,6 +211,8 @@ export async function runJob(job) {
         createdAt: Date.now(),
         updatedAt: Date.now(),
         status: errors.length ? 'generated_with_errors' : 'ready',
+        spec: state.spec,
+        remotes: REMOTES,
         config: state.config,
         map: { style: state.map.style, spawn: state.map.spawn, zones: state.map.zones, parts: state.map.parts },
         files: state.files,
