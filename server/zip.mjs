@@ -24,7 +24,7 @@ export function createZip(entries) {
   let offset = 0;
 
   for (const entry of entries) {
-    const nameBuf = Buffer.from(String(entry.path).replace(/\\/g, '/'), 'utf8');
+    const nameBuf = Buffer.from(String(entry.path ?? entry.name ?? '').replace(/\\/g, '/'), 'utf8');
     const raw = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(String(entry.data), 'utf8');
     const deflated = zlib.deflateRawSync(raw, { level: 9 });
     const crc = crc32(raw);

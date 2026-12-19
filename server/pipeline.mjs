@@ -323,12 +323,12 @@ function detectSystems(files) {
 export function projectZip(project) {
   const entries = [];
   for (const file of project.files) {
-    entries.push({ name: `${sanitizeName(project.name)}/${file.path}`, data: Buffer.from(file.source, 'utf8') });
+    entries.push({ path: `${sanitizeName(project.name)}/${file.path}`, data: Buffer.from(file.source, 'utf8') });
   }
   if (project.place) {
-    entries.push({ name: `${sanitizeName(project.name)}/place/${sanitizeName(project.name)}.rbxlx`, data: Buffer.from(project.place, 'utf8') });
+    entries.push({ path: `${sanitizeName(project.name)}/place/${sanitizeName(project.name)}.rbxlx`, data: Buffer.from(project.place, 'utf8') });
   }
-  entries.push({ name: `${sanitizeName(project.name)}/README.md`, data: Buffer.from(buildReadme(project), 'utf8') });
+  entries.push({ path: `${sanitizeName(project.name)}/README.md`, data: Buffer.from(buildReadme(project), 'utf8') });
   return createZip(entries);
 }
 
