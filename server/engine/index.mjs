@@ -28,6 +28,29 @@ export function configFromSpec(spec) {
   return { config, map };
 }
 
+/** Dérive la liste des modèles 3D (familles de pièces) utilisés par la map générée. */
+export function deriveModels(parts = []) {
+  const families = [
+    { key: 'World', name: 'Plateformes de monde', description: 'cylindres de plateforme par monde, anneaux néon et colonnes lumineuses' },
+    { key: 'Wall', name: 'Murs destructibles', description: 'blocs à points de vie que les joueurs brisent au clic' },
+    { key: 'Base', name: 'Bases de tycoon', description: 'plateaux de base achetables avec caisses de revenus' },
+    { key: 'Stage', name: 'Étages de parkour', description: 'plateformes d\'étapes avec points de contrôle' },
+    { key: 'Shelter', name: 'Abris anti-tsunami', description: 'plateformes surélevées qui protègent des vagues' },
+    { key: 'HazardZone', name: 'Zones de danger', description: 'surfaces qui blessent ou ralentissent le joueur' },
+    { key: 'Decoration', name: 'Décorations', description: 'colonnes, arches et panneaux décoratifs néon' },
+    { key: 'Bridge', name: 'Passerelles', description: 'ponts reliant les mondes entre eux' },
+    { key: 'Sign', name: 'Panneau du jeu', description: 'panneau affichant le nom du jeu' },
+  ];
+  const models = [];
+  for (const family of families) {
+    const matched = parts.filter((p) => String(p.tag || '').startsWith(family.key));
+    if (matched.length) {
+      models.push({ name: family.name, key: family.key, count: matched.length, description: family.description, parts: matched.slice(0, 3).map((p) => p.name) });
+    }
+  }
+  return models;
+}
+
 /** Construit tous les fichiers du projet (scripts Luau, config JSON, modèles, docs, place). */
 export function assembleProject(spec, config, map) {
   const files = [];
@@ -45,7 +68,7 @@ export function assembleProject(spec, config, map) {
 
   // Dossier de configuration / données du projet
   push({ path: 'src/ReplicatedStorage/Shared/config.json', source: JSON.stringify({ Game: config.Game, Worlds: config.Worlds, Upgrades: config.Upgrades, Shop: config.Shop, Pets: config.Pets, Bases: config.Bases, Rebirth: config.Rebirth, Walls: config.Walls, Waves: config.Waves, ObbyStages: config.ObbyStages, Remotes: REMOTES }, null, 2) });
-  push({ path: 'src/ServerStorage/Models/models.json', source: JSON.stringify({ models: map.models, parts: map.parts, style: map.style }, null, 2) });
+  push({ path: 'src/ServerStorage/Models/models.json', source: JSON.stringify({ models: deriveModels(map.parts), parts: map.parts, zones: map.zones, style: map.style }, null, 2) });
 
   // Rojo
   push({ path: 'default.project.json', source: rojoProject() });
@@ -123,6 +146,7 @@ export function verifyAndFix(files) {
 }
 
 export function buildDocs(spec, config, map, extra = {}) {
+  const models = deriveModels(map.parts);
   const structure = [];
   const byService = new Map();
   for (const f of extra.files || []) {
@@ -177,8 +201,8 @@ ${config.ObbyStages.length ? `- Étages : ${config.ObbyStages.length} étages de
 - Données sauvegardées : monnaie, améliorations, mondes débloqués, pets, bases, murs brisés, étages, renaissances, statistiques.
 
 ## Objets et modèles 3D
-Style de map : **${map.style}** — ${map.parts.length} pièces générées, ${map.models.length} modèles réutilisables.
-${map.models.map((m) => `- **${m.name}** : ${m.description}`).join('\n')}
+Style de map : **${map.style}** — ${map.parts.length} pièces générées, ${models.length} familles de modèles réutilisables.
+${models.map((m) => `- **${m.name}** (${m.count} pièces) : ${m.description}`).join('\n')}
 
 ## Interface (Roblox)
 - HUD complet : barre de monnaie, boutons clic, boutique, améliorations, mondes, pets, bases, renaissance, classement.
