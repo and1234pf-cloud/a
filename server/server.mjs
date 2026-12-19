@@ -141,7 +141,7 @@ async function handleApi(req, res, url, owner) {
     return sendJson(res, 200, {
       ok: true,
       app: 'ROBLOX AI GAME BUILDER',
-      ai: { configured: ai.available, model: ai.available ? ai.model : null, mode: ai.available ? 'ia_distante' : 'moteur_local' },
+      ai: { configured: ai.configured, model: ai.configured ? ai.model : null, mode: ai.configured ? 'ia_distante' : 'moteur_local' },
       version: '1.0.0',
     });
   }
@@ -149,10 +149,10 @@ async function handleApi(req, res, url, owner) {
   if (parts[1] === 'ai' && parts[2] === 'status' && req.method === 'GET') {
     const ai = aiSettings();
     return sendJson(res, 200, {
-      configured: ai.available,
-      model: ai.available ? ai.model : null,
+      configured: ai.configured,
+      model: ai.configured ? ai.model : null,
       envVars: ['AI_API_KEY', 'AI_BASE_URL', 'AI_MODEL'],
-      note: ai.available
+      note: ai.configured
         ? 'Une IA distante est configurée côté serveur : le concept et les correctifs Luau sont enrichis par IA puis vérifiés.'
         : 'Aucune clé IA configurée : le moteur local déterministe génère les projets (scripts Luau vérifiés). Ajoutez AI_API_KEY dans Settings → Environment variables pour activer l\'enrichissement IA.',
     });
@@ -294,5 +294,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   const ai = aiSettings();
-  console.log(`ROBLOX AI GAME BUILDER — serveur prêt sur http://${HOST}:${PORT} (${ai.available ? `IA distante: ${ai.model}` : 'moteur local, aucune clé IA'})`);
+  console.log(`ROBLOX AI GAME BUILDER — serveur prêt sur http://${HOST}:${PORT} (${ai.configured ? `IA distante: ${ai.model}` : 'moteur local, aucune clé IA'})`);
 });

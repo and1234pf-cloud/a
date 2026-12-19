@@ -46,7 +46,7 @@ const WORLD_EXTRA_NAMES = [
 ];
 
 async function aiPatch(project, instruction) {
-  if (!aiSettings().available) return null;
+  if (!aiSettings().configured) return null;
   try {
     const filesSummary = project.files
       .filter((f) => f.path.endsWith('.lua'))
@@ -291,7 +291,7 @@ end
 
   // Aucune intention reconnue : amélioration générique par l'IA ou équilibrage doux.
   let aiResult = null;
-  if (aiSettings().available) {
+  if (aiSettings().configured) {
     aiResult = await aiPatch(project, instruction);
     if (aiResult?.applied) {
       changes.push(aiResult.applied.path);

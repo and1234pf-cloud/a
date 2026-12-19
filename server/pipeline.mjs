@@ -38,7 +38,7 @@ export function newJob(prompt, ownerId) {
     error: null,
     createdAt: Date.now(),
     finishedAt: null,
-    source: aiSettings().available ? 'IA distante + générateur vérifié' : 'moteur local déterministe',
+    source: aiSettings().configured ? 'IA distante + générateur vérifié' : 'moteur local déterministe',
   };
   return job;
 }
@@ -114,7 +114,7 @@ export async function runJob(job) {
       const built = configFromSpec(state.spec);
       state.config = built.config;
       state.map = built.map;
-      if (aiSettings().available) {
+      if (aiSettings().configured) {
         try {
           const enrichment = await enrichSpecWithAI(state.spec, state.config);
           if (enrichment) {

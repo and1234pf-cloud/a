@@ -51,13 +51,13 @@ const EXAMPLES = [
 /* ------------------------------------------------------------------ */
 await check('Luau : détecte un bloc non fermé et une parenthèse manquante', () => {
   const broken = 'local function f()\n  print("x"\n  if true then\n    print("y")\n';
-  const issues = syntaxCheck(broken, 'Test.lua');
-  assert.ok(issues.some((i) => i.severity === 'error'), 'au moins une erreur attendue');
+  const result = syntaxCheck(broken);
+  assert.ok(result.errors.length > 0, 'au moins une erreur attendue');
 });
 await check('Luau : accepte un script valide', () => {
   const good = 'local x = 1\nfor i = 1, 10 do\n  print(i)\nend\nreturn { value = x }\n';
-  const issues = syntaxCheck(good, 'Good.lua');
-  assert.equal(issues.filter((i) => i.severity === 'error').length, 0);
+  const result = syntaxCheck(good);
+  assert.equal(result.errors.length, 0, JSON.stringify(result.errors));
 });
 
 /* ------------------------------------------------------------------ */
@@ -93,17 +93,23 @@ for (const prompt of EXAMPLES) {
     for (const required of [
       'src/ReplicatedStorage/Shared/GameConfig.lua',
       'src/ReplicatedStorage/Shared/config.json',
-      'src/ReplicatedStorage/Shared/Remotes.lua',
+      'src/ReplicatedStorage/Shared/Net.lua',
+      'src/ReplicatedStorage/Shared/Util.lua',
+      'src/ReplicatedStorage/Shared/RateLimit.lua',
       'src/ServerScriptService/Main.server.lua',
       'src/ServerScriptService/EconomyService.lua',
-      'src/ServerScriptService/SaveService.lua',
       'src/ServerScriptService/DataService.lua',
-      'src/ServerScriptService/RemotesSetup.server.lua',
       'src/ServerScriptService/WorldService.lua',
-      'src/StarterPlayer/StarterPlayerScripts/HUD.client.lua',
-      'src/StarterPlayer/StarterPlayerScripts/GameClient.client.lua',
-      'src/ReplicatedStorage/Shared/MapData.lua',
-      'docs/INSTALLATION.md',
+      'src/ServerScriptService/MapBuilder.lua',
+      'src/ServerScriptService/GenreService.lua',
+      'src/StarterPlayer/StarterPlayerScripts/Hud.lua',
+      'src/StarterPlayer/StarterPlayerScripts/ClientMain.client.lua',
+      'src/StarterPlayer/StarterPlayerScripts/Effects.lua',
+      'src/StarterPlayer/StarterPlayerScripts/UI/UIKit.lua',
+      'src/ServerStorage/Models/models.json',
+      'default.project.json',
+      'docs/CONCEPT.md',
+      'INSTALL.md',
       'README.md',
     ]) {
       assert.ok(paths.includes(required), `fichier manquant : ${required}`);
@@ -114,30 +120,29 @@ for (const prompt of EXAMPLES) {
     assert.ok(luau.length >= 18, `scripts Luau : ${luau.length}`);
     for (const f of luau) {
       assert.ok(f.source.trim().length > 40, `script vide : ${f.path}`);
-      const issues = syntaxCheck(f.source, f.path);
-      assert.equal(issues.filter((i) => i.severity === 'error').length, 0, `erreur de syntaxe dans ${f.path}`);
+      const issues = syntaxCheck(f.source).errors;
+      assert.equal(issues.length, 0, `erreur de syntaxe dans ${f.path} : ${JSON.stringify(issues.slice(0, 2))}`);
     }
 
-    // Place XML bien formée.
-    assert.ok(project.place.startsWith('<?xml version="1.0"'), 'déclaration XML');
-    assert.ok(project.place.includes('<roblox'), 'racine robxl');
+    // Place XML bien formée (format .rbxlx officiel).
+    assert.ok(project.place.startsWith('<roblox '), 'racine roblox');
     assert.ok(project.place.trim().endsWith('</roblox>'), 'fermeture roblox');
     assert.ok(project.place.includes('Workspace'), 'Workspace présent');
     assert.ok(project.place.includes('ServerScriptService'), 'ServerScriptService présent');
     assert.ok(project.place.includes('ReplicatedStorage'), 'ReplicatedStorage présent');
     assert.ok(project.place.includes('StarterPlayer'), 'StarterPlayer présent');
     assert.ok(project.place.includes('RemoteEvent'), 'RemoteEvents présents');
-    const openTags = (project.place.match(/<[A-Za-z][A-Za-z0-9_]*[^>]*[^/]>/g) || []).length;
-    const closeTags = (project.place.match(/<\/[A-Za-z][A-Za-z0-9_]*>/g) || []).length;
-    assert.ok(closeTags > 100, 'balises fermées');
-    assert.ok(Math.abs(openTags - closeTags) <= 5, `équilibre des balises ${openTags}/${closeTags}`);
+    const itemsOpen = (project.place.match(/<Item /g) || []).length;
+    const itemsClose = (project.place.match(/<\/Item>/g) || []).length;
+    assert.ok(itemsOpen > 100, `Items présents : ${itemsOpen}`);
+    assert.equal(itemsOpen, itemsClose, 'balises Item équilibrées');
 
     // Zip téléchargeable et valide.
     const zip = projectZip(project);
     assert.equal(zip.subarray(0, 4).toString('binary'), 'PK\u0003\u0004');
     assert.ok(zip.length > 30000, 'archive ZIP non vide');
     const text = zip.toString('latin1');
-    assert.ok(text.includes('INSTALLATION.md'), 'archive contient la documentation');
+    assert.ok(text.includes('INSTALL.md'), 'archive contient la documentation');
     assert.ok(text.includes('.rbxlx'), 'archive contient la place Roblox');
     assert.ok(text.includes('.lua'), 'archive contient les scripts');
 
@@ -214,9 +219,9 @@ await check("Assistant : ne réécrit pas tout le projet (ciblé)", async () => 
   const before = await enhanceProject(simProject, 'Ajoute une boutique', OWNER).catch(() => null);
   // Les scripts non concernés gardent leur contenu (seuls config/docs/place/scripts liés changent).
   const clicker = projects[0];
-  const snapshot = clicker.files.find((f) => f.path.endsWith('HUD.client.lua')).source;
+  const snapshot = clicker.files.find((f) => f.path.endsWith('Hud.lua')).source;
   const updated = await enhanceProject(clicker, 'Ajoute 5 mondes', OWNER);
-  const after = updated.files.find((f) => f.path.endsWith('HUD.client.lua')).source;
+  const after = updated.files.find((f) => f.path.endsWith('Hud.lua')).source;
   assert.equal(after, snapshot, 'HUD non concerné inchangé');
   assert.equal(updated.errors, 0);
 });
@@ -347,8 +352,9 @@ try {
     });
     assert.equal(res.status, 200);
     const data = await res.json();
-    assert.ok(data.source.includes('Error'));
-    assert.ok(data.source.length > 100);
+    assert.equal(data.path, 'src/ServerScriptService/Main.server.lua');
+    assert.ok(data.source.includes('require('), 'script serveur réel');
+    assert.ok(data.source.length > 300);
     const missing = await fetch(`${base}/api/projects/${projId}/file?path=nope.txt`, { headers: { Cookie: jar.get('c') } });
     assert.equal(missing.status, 404);
   });
@@ -374,7 +380,7 @@ try {
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type') || '', /application\/xml/);
     const xml = await res.text();
-    assert.ok(xml.startsWith('<?xml'));
+    assert.ok(xml.startsWith('<roblox '), 'racine .rbxlx');
     assert.ok(xml.includes('</roblox>'));
     assert.ok(xml.length > 20000);
   });
