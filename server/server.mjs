@@ -84,6 +84,12 @@ function readBody(req) {
   });
 }
 
+function toTs(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : Date.now();
+}
+
 function projectSummary(project) {
   return {
     id: project.id,
@@ -91,16 +97,16 @@ function projectSummary(project) {
     description: project.description,
     genre: project.genre,
     genreLabel: project.genreLabel,
-    source: project.source,
+    source: project.source || 'moteur local déterministe',
     status: project.status,
     prompt: project.prompt,
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
-    stats: project.stats,
-    errors: project.errors,
-    warnings: project.warnings,
-    systems: project.systems,
-    historyCount: (project.history || []).length,
+    createdAt: toTs(project.createdAt),
+    updatedAt: toTs(project.updatedAt),
+    stats: project.stats || {},
+    errors: project.errors || 0,
+    warnings: project.warnings || 0,
+    systems: Array.isArray(project.systems) ? project.systems : [],
+    historyCount: Array.isArray(project.history) ? project.history.length : 0,
   };
 }
 

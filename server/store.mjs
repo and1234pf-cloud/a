@@ -38,7 +38,7 @@ export async function listProjects(ownerId) {
     if (filter && meta.ownerId !== filter) continue;
     out.push(meta);
   }
-  out.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  out.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
   return out;
 }
 
@@ -72,7 +72,7 @@ export async function saveProject(project) {
   if (!sid) throw new Error('Identifiant de projet invalide');
   await ensureDir();
   return serialize(async () => {
-    const next = { ...project, updatedAt: new Date().toISOString() };
+    const next = { ...project, updatedAt: Date.now() };
     await fs.writeFile(path.join(DATA_DIR, `${sid}.json`), JSON.stringify(next, null, 2));
     const index = await readIndex();
     const meta = {
@@ -82,16 +82,16 @@ export async function saveProject(project) {
       description: next.description,
       genre: next.genre,
       genreLabel: next.genreLabel,
+      source: next.source || 'moteur local déterministe',
       status: next.status,
-      createdAt: next.createdAt,
-      updatedAt: next.updatedAt,
-      fileCount: (next.files || []).length,
-      stats: next.stats || {},
-      provider: next.provider || 'local',
-      thumbnail: next.thumbnail || null,
-      hasPlace: Boolean(next.placeXml),
-      versions: (next.history || []).length,
       prompt: next.prompt || '',
+      createdAt: next.createdAt || next.updatedAt,
+      updatedAt: next.updatedAt,
+      stats: next.stats || {},
+      errors: next.errors || 0,
+      warnings: next.warnings || 0,
+      systems: next.systems || [],
+      historyCount: (next.history || []).length,
     };
     const idx = index.filter((m) => m.id !== meta.id);
     idx.unshift(meta);
