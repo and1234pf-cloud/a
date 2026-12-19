@@ -307,7 +307,7 @@ function detectSystems(files) {
   const systems = [];
   const add = (name, file, detail) => systems.push({ name, file, detail });
   if (has('DataStoreService')) add('Sauvegarde persistante', 'ServerScriptService/DataService.lua', 'DataStore + repli mémoire si API désactivée');
-  if (has('function EconomyService.addCurrency')) add('Économie', 'ServerScriptService/EconomyService.lua', 'Gains, coûts, multiplicateurs et achat d\\'améliorations');
+  if (has('function EconomyService.addCurrency')) add('Économie', 'ServerScriptService/EconomyService.lua', "Gains, coûts, multiplicateurs et achat d'améliorations");
   if (has('function ShopService')) add('Boutique', 'ServerScriptService/ShopService.lua', 'Boosts, packs de devise et GamePass');
   if (has('function RebirthService')) add('Rebirth', 'ServerScriptService/RebirthService.lua', 'Réinitialisation contre multiplicateur permanent');
   if (has('function WorldService')) add('Mondes', 'ServerScriptService/WorldService.lua', 'Déblocage et téléportation entre mondes');
